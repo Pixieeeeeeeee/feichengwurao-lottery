@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>非诚勿扰 · 幸运抽奖</title>
+<style>
+  :root { --pink:#d99ba9; --rose:#b97889; --gold:#c6a77b; --ink:#65515a; --cream:#fffaf4; }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; min-height:100vh; overflow:hidden; color:var(--ink);
+    font-family:"Microsoft YaHei","PingFang SC",sans-serif;
+    background:
+      radial-gradient(ellipse at 50% 42%, rgba(255,255,255,.96), transparent 42%),
+      radial-gradient(ellipse at 10% 10%, rgba(245,211,218,.72), transparent 36%),
+      radial-gradient(ellipse at 90% 90%, rgba(235,213,190,.65), transparent 38%),
+      linear-gradient(135deg,#fffaf5 0%,#f9edf0 48%,#f7eee4 100%);
+    display:flex; align-items:center; justify-content:center;
+  }
+  body:before, body:after { content:""; position:fixed; inset:18px; border:1px solid rgba(185,120,137,.48); pointer-events:none; border-radius:5px; }
+  body:after { inset:27px; border-color:rgba(198,167,123,.36); }
+  .stage { width:min(1100px,92vw); text-align:center; position:relative; z-index:1; padding:40px 20px; }
+  .eyebrow { color:var(--rose); letter-spacing:.48em; font-size:clamp(12px,1.6vw,16px); margin-bottom:18px; }
+  h1 { margin:0; color:#725560; font-size:clamp(34px,6vw,66px); letter-spacing:.16em; font-weight:800; text-shadow:0 3px 18px #c58e9b38; }
+  .subtitle { margin:17px 0 42px; color:#9b7881; letter-spacing:.25em; font-size:clamp(12px,1.7vw,17px); }
+  .ornament { color:var(--gold); font-size:23px; letter-spacing:.8em; margin:0 0 22px .8em; opacity:.95; }
+  .number-frame {
+    position:relative; width:min(760px,90vw); margin:0 auto 34px; padding:clamp(20px,4vw,42px);
+    border:1px solid rgba(198,167,123,.9); border-radius:22px;
+    background:linear-gradient(145deg,rgba(255,255,255,.94),rgba(255,247,242,.86));
+    box-shadow:0 0 0 7px rgba(255,255,255,.55),0 18px 55px rgba(166,119,132,.14),inset 0 0 35px rgba(222,183,170,.12);
+  }
+  .number-frame:before,.number-frame:after { content:"✧"; position:absolute; color:var(--gold); font-size:27px; top:50%; transform:translateY(-50%); }
+  .number-frame:before { left:20px; } .number-frame:after { right:20px; }
+  .number { font-variant-numeric:tabular-nums; font-weight:900; line-height:1; font-size:clamp(100px,22vw,230px); letter-spacing:.06em; padding-left:.06em; color:#bd8291; text-shadow:0 2px 0 #f5dce0,0 8px 24px rgba(177,117,133,.22); }
+  .number.rolling { filter:blur(1.2px); }
+  .status { min-height:28px; color:#947780; letter-spacing:.15em; font-size:14px; margin:0 0 28px; }
+  .controls { display:flex; justify-content:center; gap:16px; flex-wrap:wrap; }
+  button { border:0; border-radius:999px; padding:16px 38px; cursor:pointer; font-size:16px; font-weight:800; letter-spacing:.12em; transition:.2s; }
+  button:hover { transform:translateY(-3px); filter:brightness(1.025); }
+  button:active { transform:translateY(0); }
+  #drawBtn { color:#fffdf9; background:linear-gradient(135deg,#dba9b3,#bd8291); box-shadow:0 8px 22px rgba(184,125,141,.25); min-width:220px; }
+  #resetBtn { color:#96717c; background:rgba(255,255,255,.58); border:1px solid #d7b6bd; }
+  button:disabled { opacity:.5; cursor:not-allowed; transform:none; }
+  .bottom { margin-top:35px; color:#b18d91; font-size:13px; letter-spacing:.12em; }
+  .history { margin:20px auto 0; max-width:760px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
+  .chip { border:1px solid #d9b9bd; border-radius:20px; padding:6px 12px; color:#9b6f7b; font-size:13px; background:rgba(255,255,255,.62); }
+  .glow { animation:glow 1.2s ease-in-out infinite alternate; }
+  @keyframes glow { from { text-shadow:0 2px 0 #f5dce0,0 8px 22px rgba(177,117,133,.2); } to { text-shadow:0 2px 0 #fff,0 0 28px #e5b9c2,0 0 55px #d9a3b0; } }
+  .confetti { position:fixed; top:-20px; width:8px; height:14px; opacity:.9; animation:fall linear forwards; pointer-events:none; }
+  @keyframes fall { to { transform:translateY(110vh) rotate(760deg); opacity:.15; } }
+  @media(max-width:600px) { .stage{padding:30px 8px}.subtitle{margin-bottom:30px}.number-frame:before{left:8px}.number-frame:after{right:8px}button{padding:14px 25px} }
+</style>
+</head>
+<body>
+<main class="stage">
+  <div class="eyebrow">THE LUCKY MOMENT · 2026</div>
+  <h1>非诚勿扰</h1>
+  <div class="subtitle">心动不止一刻，幸运正在发生</div>
+  <div class="ornament">✧ ✦ ✧</div>
+  <section class="number-frame" aria-live="polite">
+    <div id="number" class="number">---</div>
+  </section>
+  <div id="status" class="status">幸运号码范围：001 — 200</div>
+  <div class="controls">
+    <button id="drawBtn">开始抽奖</button>
+    <button id="resetBtn">重置抽奖</button>
+  </div>
+  <div class="bottom">GOOD LUCK · 愿今晚的心动与幸运如期而至</div>
+  <div id="history" class="history"></div>
+</main>
+<script>
+(() => {
+  const numberEl = document.getElementById('number');
+  const statusEl = document.getElementById('status');
+  const drawBtn = document.getElementById('drawBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const historyEl = document.getElementById('history');
+  let available = Array.from({length:200}, (_,i)=>i+1);
+  let timer = null, rolling = false, busy = false, winners = [];
+
+  function randomIndex(max) {
+    const range = 0x100000000;
+    const limit = range - (range % max);
+    const buf = new Uint32Array(1);
+    let n;
+    do { crypto.getRandomValues(buf); n = buf[0]; } while (n >= limit);
+    return n % max;
+  }
+  function randomTicket() {
+    return available[randomIndex(available.length)];
+  }
+  function show(n) { numberEl.textContent = String(n).padStart(3,'0'); }
+
+  function start() {
+    if (busy || available.length === 0) return;
+    rolling = true;
+    numberEl.classList.add('rolling');
+    statusEl.textContent = '幸运号码正在产生……';
+    drawBtn.textContent = '揭晓幸运号码';
+    timer = setInterval(() => show(randomTicket()), 55);
+  }
+  function reveal() {
+    if (!rolling || busy) return;
+    rolling = false; busy = true;
+    clearInterval(timer);
+    drawBtn.disabled = true;
+    drawBtn.textContent = '揭晓中…';
+    const winner = randomTicket();
+    const duration = 2400;
+    const startTime = performance.now();
+    let last = 0;
+    function animate(now) {
+      const t = Math.min(1, (now-startTime)/duration);
+      const eased = 1 - Math.pow(1-t, 4);
+      const interval = 38 + eased*260;
+      if (now-last >= interval) { show(randomTicket()); last = now; }
+      if (t < 1) requestAnimationFrame(animate);
+      else {
+        show(winner);
+        available = available.filter(n => n !== winner);
+        winners.unshift(winner);
+        numberEl.classList.remove('rolling');
+        numberEl.classList.add('glow');
+        statusEl.textContent = `恭喜！${String(winner).padStart(3,'0')} 号成为今晚的幸运儿！`;
+        drawBtn.disabled = false;
+        drawBtn.textContent = available.length ? '抽取下一位' : '号码已抽完';
+        drawBtn.disabled = available.length === 0;
+        busy = false;
+        renderHistory();
+        celebrate();
+      }
+    }
+    requestAnimationFrame(animate);
+  }
+  function renderHistory() {
+    historyEl.innerHTML = winners.map(n => `<span class="chip">${String(n).padStart(3,'0')} 号</span>`).join('');
+  }
+  function celebrate() {
+    const colors = ['#f7d98b','#fff0c2','#d94a5c','#ffffff'];
+    for (let i=0;i<55;i++) {
+      const p = document.createElement('i');
+      p.className = 'confetti';
+      p.style.left = Math.random()*100+'vw';
+      p.style.background = colors[i%colors.length];
+      p.style.animationDuration = (2.2+Math.random()*2.2)+'s';
+      p.style.animationDelay = Math.random()*.8+'s';
+      document.body.appendChild(p);
+      setTimeout(()=>p.remove(),5200);
+    }
+  }
+  drawBtn.addEventListener('click', () => {
+    if (!rolling) start(); else reveal();
+  });
+  resetBtn.addEventListener('click', () => {
+    clearInterval(timer); rolling=false; busy=false;
+    available = Array.from({length:200}, (_,i)=>i+1); winners=[];
+    numberEl.classList.remove('rolling','glow');
+    numberEl.textContent='---';
+    statusEl.textContent='幸运号码范围：001 — 200';
+    drawBtn.disabled=false; drawBtn.textContent='开始抽奖';
+    renderHistory();
+  });
+})();
+</script>
+</body>
+</html>
